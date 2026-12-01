@@ -1,0 +1,26 @@
+name: Publish resource pack
+on:
+  push:
+    branches: [main]
+    paths: ['pack.b64', '.github/workflows/release.yml']
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    env:
+      GH_TOKEN: ${{ github.token }}
+      GH_REPO: ${{ github.repository }}
+      PACK: KrzywyItems-Tekstury-26.3-Floryda.zip
+    steps:
+      - uses: actions/checkout@v4
+      - run: |
+          base64 --decode pack.b64 > "$PACK"
+          echo "417e4039007b8a8ed18dd138947f6a52f18adc2a  $PACK" | sha1sum -c
+          if gh release view v1.2.1 >/dev/null 2>&1; then
+            gh release download v1.2.1 --pattern "$PACK" --output published.zip
+            cmp "$PACK" published.zip
+          else
+            gh release create v1.2.1 "$PACK" --target "$GITHUB_SHA" --title "KrzywyItems 1.2.1" --notes "Paczka zasobów dla Minecraft Java 26.3."
+          fi
